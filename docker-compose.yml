@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  nginx:
+    build:
+      context: ./nginx
+    container_name: nginx-proxy
+    ports:
+      - "80:80"
+    depends_on:
+      - go-server
+      - bot
+    networks:
+      - app-network
+
+  go-server:
+    build:
+      context: ./go
+    container_name: storage-service
+    networks:
+      - app-network
+    volumes:
+      - ./go/src/uploads:/app/uploads 
+    environment:
+      - STORAGE_URL=http://storage-service:8000
+      - PORTAL_URL=http://portal-service:3000
+
+  bot:
+    build:
+      context: ./bot
+    container_name: portal-service
+    networks:
+      - app-network
+    depends_on:
+      - go-server
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      ADMIN_PASSWORD: "REDACTED"
+      STORAGE_URL: "http://storage-service:8000"
+      PORTAL_URL: "http://portal-service:3000"
+
+networks:
+  app-network:
+    driver: bridge
